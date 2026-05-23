@@ -2,6 +2,8 @@
 
 A multi-class text classifier that routes customer support tweets into seven categories (billing, technical, account, delivery, product, support, general). Trained and evaluated on 1.54M labelled tweets from the [Customer Support on Twitter](https://www.kaggle.com/datasets/thoughtvector/customer-support-on-twitter) dataset.
 
+Companion post: [A 1.9 MB Classifier Beat a 269 MB One. Sort Of.](https://medium.com/@vishesh062/a-1-9-mb-classifier-beat-a-269-mb-one-sort-of-44c340445ce7)
+
 ## Headline result
 
 | Model | Training data | Accuracy | Macro F1 | Weighted F1 | Size | Training |
