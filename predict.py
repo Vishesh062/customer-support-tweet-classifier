@@ -9,7 +9,8 @@ Usage:
 
 The baseline (TF-IDF + Logistic Regression, 1.9 MB) is the default. It runs
 CPU-only in milliseconds. Pass --distilbert to use the fine-tuned transformer
-instead; that requires the distilbert/ folder under models/ and torch installed.
+instead; it downloads from Hugging Face Hub on first use (~270 MB, cached
+afterwards).
 """
 
 import argparse
@@ -19,6 +20,7 @@ from pathlib import Path
 
 
 MODELS_DIR = Path(__file__).parent / "models"
+HF_REPO = "Vishesh062/customer-support-tweet-classifier"
 
 
 def predict_baseline(texts, top_k=1):
@@ -41,7 +43,12 @@ def predict_baseline(texts, top_k=1):
 
 
 def predict_distilbert(texts, top_k=1):
-    """Same shape of return as predict_baseline."""
+    """Same shape of return as predict_baseline.
+
+    Loads the model from models/distilbert/ if present locally; otherwise
+    downloads from Hugging Face Hub (Vishesh062/customer-support-tweet-classifier)
+    and caches it under ~/.cache/huggingface/ for future runs.
+    """
     try:
         import torch
         from transformers import AutoTokenizer, AutoModelForSequenceClassification
@@ -51,22 +58,31 @@ def predict_distilbert(texts, top_k=1):
             "Install: pip install torch transformers"
         )
 
-    distilbert_dir = MODELS_DIR / "distilbert"
-    if not distilbert_dir.exists():
-        sys.exit(
-            f"DistilBERT model not found at {distilbert_dir}.\n"
-            "Train it via the notebook, or omit --distilbert to use the baseline."
-        )
+    local_dir = MODELS_DIR / "distilbert"
+    if local_dir.exists():
+        source = str(local_dir)
+        le_path = local_dir / "label_encoder.pkl"
+    else:
+        source = HF_REPO
+        try:
+            from huggingface_hub import hf_hub_download
+        except ImportError:
+            sys.exit(
+                "huggingface_hub required to download from the Hub.\n"
+                "Install: pip install huggingface_hub"
+            )
+        le_path = Path(hf_hub_download(repo_id=HF_REPO, filename="label_encoder.pkl"))
 
-    tokenizer = AutoTokenizer.from_pretrained(str(distilbert_dir))
-    model = AutoModelForSequenceClassification.from_pretrained(str(distilbert_dir))
+    tokenizer = AutoTokenizer.from_pretrained(source)
+    model = AutoModelForSequenceClassification.from_pretrained(source)
     model.eval()
 
-    with open(distilbert_dir / "label_encoder.pkl", "rb") as f:
+    with open(le_path, "rb") as f:
         le = pickle.load(f)
 
     encodings = tokenizer(
-        texts, truncation=True, padding=True, max_length=128, return_tensors="pt"
+        texts, truncation=True, padding=True, max_length=128,
+        return_tensors="pt", return_token_type_ids=False,
     )
     with torch.no_grad():
         logits = model(**encodings).logits
@@ -76,7 +92,6 @@ def predict_distilbert(texts, top_k=1):
     results = []
     for row in proba:
         ranked = sorted(zip(classes, row), key=lambda x: -x[1])[:top_k]
-        # Convert numpy floats to plain floats for cleaner printing
         ranked = [(cat, float(conf)) for cat, conf in ranked]
         results.append(ranked if top_k > 1 else ranked[0])
     return results
@@ -103,7 +118,6 @@ def main():
     )
     args = parser.parse_args()
 
-    # Join arguments in case the user didn't quote
     text = " ".join(args.text)
     top_k = 3 if args.top_3 else 1
     predict_fn = predict_distilbert if args.distilbert else predict_baseline
