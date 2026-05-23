@@ -1,0 +1,20 @@
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# The full Kaggle dataset — too big for git
+data/twcs.csv
+
+# DistilBERT model — on Hugging Face Hub, not committed
+models/distilbert/
+
+# Logs and training output
+*.log
+training_out/
