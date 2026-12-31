@@ -90,8 +90,6 @@ DistilBERT is the right choice when:
 - The 1.3-point gain is worth the operational cost (GPU inference or substantially slower CPU, 269 MB checkpoint, more complex serving)
 - You have downstream applications that benefit from the model's higher confidence calibration
 
-This is the kind of decision a senior data scientist gets paid to make: not "which model is best on the leaderboard" but "which model is best for what we're building."
-
 ## Known limitations
 
 I'd raise these in an interview before someone else did.
